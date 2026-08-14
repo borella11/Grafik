@@ -1,4 +1,4 @@
-const templates = [
+export const templates = [
     {
         id: 1,
         title: "Invitación de Cumpleaños Floral",
@@ -97,15 +97,8 @@ const templates = [
     }
 ];
 
-// DOM Elements
-const searchInput = document.querySelector('.search-bar input');
-const categoryItems = document.querySelectorAll('.category-item');
-const filterCheckboxes = document.querySelectorAll('.checkbox-container input');
-const colorCircles = document.querySelectorAll('.color-circle');
-const templatesGrid = document.querySelector('.templates-grid'); // Targeting the first one for now, or we need a unified container
-
 // State
-let currentFilters = {
+export let currentFilters = {
     search: "",
     category: "all",
     format: [],
@@ -115,45 +108,101 @@ let currentFilters = {
     color: ""
 };
 
-// Initial Render
-document.addEventListener('DOMContentLoaded', () => {
-    renderTemplates(templates);
-    setupEventListeners();
-});
-
-function renderTemplates(data) {
-    // For this demo, we'll populate the "Recomendado para ti" section primarily
-    // In a real app, we might distribute them or have a single main grid
-    const grid = document.querySelector('#recommended-grid');
-    if (!grid) return;
-
-    grid.innerHTML = '';
-
-    if (data.length === 0) {
-        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--gray-500);">No se encontraron plantillas.</p>';
-        return;
-    }
-
-    data.forEach(template => {
-        const card = document.createElement('div');
-        card.className = 'template-card';
-        card.innerHTML = `
-            <div class="card-image ${template.imageClass}">
-                <div class="card-overlay">
-                    <button class="use-template-btn">Personalizar</button>
-                </div>
-                ${template.isPro ? '<div class="pro-badge"><i class="fa-solid fa-crown"></i></div>' : ''}
-            </div>
-            <div class="card-info">
-                <h4>${template.title}</h4>
-                <p>${template.category}</p>
-            </div>
-        `;
-        grid.appendChild(card);
+export function resetFilters() {
+    Object.assign(currentFilters, {
+        search: "",
+        category: "all",
+        format: [],
+        style: [],
+        theme: [],
+        price: [],
+        color: ""
     });
 }
 
-function setupEventListeners() {
+export function init() {
+    renderTemplates(templates);
+    setupEventListeners();
+}
+
+if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', init);
+}
+
+export function renderTemplates(data) {
+    // All template sections share the .templates-grid class, so filtering
+    // (and the "no results" state) applies consistently to every section.
+    const grids = document.querySelectorAll('.templates-grid');
+    if (!grids.length) return;
+
+    grids.forEach(grid => {
+        grid.innerHTML = '';
+
+        if (data.length === 0) {
+            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--gray-500);">No se encontraron plantillas.</p>';
+            return;
+        }
+
+        data.forEach(template => {
+            const card = document.createElement('div');
+            card.className = 'template-card';
+            card.innerHTML = `
+                <div class="card-image ${template.imageClass}">
+                    <div class="card-overlay">
+                        <button class="use-template-btn">Personalizar</button>
+                    </div>
+                    ${template.isPro ? '<div class="pro-badge"><i class="fa-solid fa-crown"></i></div>' : ''}
+                </div>
+                <div class="card-info">
+                    <h4>${template.title}</h4>
+                    <p>${template.category}</p>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    });
+}
+
+export function filterTemplates(data, filters) {
+    let filtered = data;
+
+    // Search Filter
+    if (filters.search) {
+        filtered = filtered.filter(t => t.title.toLowerCase().includes(filters.search));
+    }
+
+    // Category Filter
+    if (filters.category && filters.category !== "all") {
+        filtered = filtered.filter(t => t.category === filters.category);
+    }
+
+    // Sidebar Filters
+    ['format', 'style', 'theme', 'price'].forEach(filterType => {
+        if (filters[filterType] && filters[filterType].length > 0) {
+            filtered = filtered.filter(t => filters[filterType].includes(t[filterType]));
+        }
+    });
+
+    // Color Filter
+    if (filters.color) {
+        // In a real app, this would be fuzzy matching or predefined tags.
+        // For now, exact match on hex or we can add a 'color' property to mock data.
+        filtered = filtered.filter(t => t.color === filters.color);
+    }
+
+    return filtered;
+}
+
+export function applyFilters() {
+    renderTemplates(filterTemplates(templates, currentFilters));
+}
+
+export function setupEventListeners() {
+    const searchInput = document.querySelector('.search-bar input');
+    const categoryItems = document.querySelectorAll('.category-item');
+    const filterCheckboxes = document.querySelectorAll('.checkbox-container input');
+    const colorCircles = document.querySelectorAll('.color-circle');
+
     // Search
     searchInput.addEventListener('input', (e) => {
         currentFilters.search = e.target.value.toLowerCase();
@@ -205,34 +254,4 @@ function setupEventListeners() {
             applyFilters();
         });
     });
-}
-
-function applyFilters() {
-    let filtered = templates;
-
-    // Search Filter
-    if (currentFilters.search) {
-        filtered = filtered.filter(t => t.title.toLowerCase().includes(currentFilters.search));
-    }
-
-    // Category Filter
-    if (currentFilters.category && currentFilters.category !== "all") {
-        filtered = filtered.filter(t => t.category === currentFilters.category);
-    }
-
-    // Sidebar Filters
-    ['format', 'style', 'theme', 'price'].forEach(filterType => {
-        if (currentFilters[filterType] && currentFilters[filterType].length > 0) {
-            filtered = filtered.filter(t => currentFilters[filterType].includes(t[filterType]));
-        }
-    });
-
-    // Color Filter
-    if (currentFilters.color) {
-        // In a real app, this would be fuzzy matching or predefined tags. 
-        // For now, exact match on hex or we can add a 'color' property to mock data.
-        filtered = filtered.filter(t => t.color === currentFilters.color);
-    }
-
-    renderTemplates(filtered);
 }
